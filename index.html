@@ -16,16 +16,21 @@ async function refreshHandicaps(manual=false){
  if(!navigator.onLine||!token){status('저장된 핸디 사용 · '+(!token?'연동 비밀번호 필요':'오프라인'));return}
  handicapLoading=true;status('핸디 불러오는 중');
  const before={...handicaps};
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
  try{
- const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'handicaps',token})});
- const ans=await response.json();
+ const response=await fetch(syncURL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'handicaps',token}),signal:controller.signal,credentials:'omit',cache:'no-store'});
+ if(!response.ok)throw Error('서버 응답 오류 (HTTP '+response.status+')');
+ const raw=await response.text();
+ let ans;try{ans=JSON.parse(raw)}catch(_){throw Error('서버에서 핸디 데이터 대신 다른 페이지를 반환했습니다.')}
+ if(!ans.ok)throw Error(ans.message==='Invalid token'?'연동 비밀번호가 서버의 비밀번호와 일치하지 않습니다.':String(ans.message||'서버에서 핸디 요청을 거절했습니다.'));
+ if(ans.version!==8)throw Error('연동 서버 버전이 맞지 않습니다. (버전 '+String(ans.version)+')');
  if(!ans.ok||ans.version!==8||ans.action!=='handicaps'||!ans.handicaps||!Object.keys(roster).every(n=>Number.isInteger(ans.handicaps[n])&&ans.handicaps[n]>0))throw Error('핸디 응답 확인 실패');
  for(const n of Object.keys(roster))handicaps[n]=ans.handicaps[n];
  localStorage.bbHandicaps=JSON.stringify(handicaps);localStorage.bbHandicapSync=new Date().toISOString();
  if($('setup').open){for(let j=0;j<6;j++){let p=$('pick'+j),g=$('g'+j);if(p&&g&&roster[p.value]&&Number(g.value)===before[p.value])g.value=handicaps[p.value]}memberEditor()}
  status('구글시트 핸디 최신화 완료');
- }catch(e){status('저장된 핸디 사용 · 서버 연동 확인 필요');if(manual)alert('핸디를 불러오지 못했습니다. 기존 핸디를 유지합니다.')}
- finally{handicapLoading=false}
+ }catch(e){const reason=e.name==='AbortError'?'서버 응답 시간이 30초를 넘었습니다.':e instanceof TypeError?'서버 연결에 실패했습니다. 인터넷 연결 또는 브라우저의 연결 차단 여부를 확인해 주세요.':e.message;status('핸디 불러오기 실패 · '+reason);if(manual)alert('핸디 불러오기 실패\n'+reason+'\n기존 핸디는 유지됩니다. [H1]')}
+ finally{clearTimeout(timeout);handicapLoading=false}
 }
 function queueRead(){try{return JSON.parse(localStorage.bbSyncQueue||'[]')}catch(e){return []}}
 let syncing=false;
