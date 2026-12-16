@@ -7,7 +7,7 @@
 @media (max-width:360px){.setup-grid{grid-template-columns:1fr}.summary-row{grid-template-columns:1fr 54px 82px}.actions button{font-size:13px}}
 </style></head>
 <body><main>
-<header><h1>🎱 BRISBANE BILLIARDS <small>v103</small></h1><span class="tag">죽빵</span><button id="back" type="button">일반 경기</button></header>
+<header><h1>🎱 BRISBANE BILLIARDS <small>v104</small></h1><span class="tag">죽빵</span><button id="back" type="button">일반 경기</button></header>
 <section id="setup" class="setup">
 <h2>죽빵 경기 설정</h2>
 <div class="setup-grid">
@@ -106,5 +106,5 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!endByClock())keepAwake()}});window.addEventListener('pagehide',()=>persist());
 setInterval(()=>{if(!state||!state.running)return;if(endByClock())return;let r=roundTime(),sh=shotTime();if(r<=60&&!state.notified1){state.notified1=true;tell('라운드 종료 일 분 전입니다.');persist()}else if(r<=300&&!state.notified5){state.notified5=true;tell('라운드 종료 오 분 전입니다.');persist()}else if(state.shotLimit&&sh===0&&!state.shotExpired){state.shotExpired=true;tell('샷클락 시간 초과입니다.');persist()}else if(state.shotLimit>10&&sh<=10&&!state.shotWarned){state.shotWarned=true;tell('십 초 남았습니다.');persist()}clocks()},200);
 if(state){if(records.some(r=>r.id===state.id)){state.saved=true;state.ended=true;state.running=false;persist()}showGame();if(!endByClock())keepAwake()}else showSetup();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=103',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=104',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
