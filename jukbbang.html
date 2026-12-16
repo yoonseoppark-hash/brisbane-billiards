@@ -6,7 +6,7 @@
 @media (orientation:portrait) and (max-width:750px){.board{grid-template-columns:repeat(2,minmax(0,1fr));flex:0}.player{min-height:180px}.score{font-size:clamp(44px,12vw,85px)}.timers{grid-template-columns:1.5fr 1fr 1fr}.scoring{position:sticky;bottom:0;z-index:2;background:#101010;padding:5px 0}.player h2{font-size:20px}.money{font-size:24px}.setup-grid{grid-template-columns:1fr 1fr}header h1{font-size:16px}.bottom button{flex:1}}
 @media (max-width:360px){.setup-grid{grid-template-columns:1fr}.summary-row{grid-template-columns:1fr 54px 82px}.actions button{font-size:13px}}
 
-/* v107: cue-ball identity, compact controls and native member pickers. */
+/* v108: cue-ball identity, compact controls and native member pickers. */
 .timers{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .player{container-type:inline-size}
 .player .name-and-cue{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0}
@@ -25,9 +25,26 @@
 .order-row .order-current{font-size:12px;color:#91e9ac}
 @media(orientation:landscape) and (min-width:700px){.name-and-cue{gap:2px!important}.cue-badge{padding:2px 5px;font-size:clamp(10px,1.8vh,14px)}.cue-ball{width:clamp(15px,3.1vh,25px);height:clamp(15px,3.1vh,25px)}.actions button{min-height:40px}}
 @media(orientation:portrait) and (max-width:750px){.timers{grid-template-columns:2fr 1fr}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{min-width:0;white-space:normal}}
+
+/* v108: apply the same cue-ball card colors as the standard scoreboard. */
+.board>.player.cue-white{background:#fff;color:#18334e}
+.board>.player.cue-yellow{background:#ffd93d;color:#302810}
+.board>.player.cue-white.active,.board>.player.cue-yellow.active{border-color:#16a34a;box-shadow:0 0 0 2px #22c55e,0 0 12px #22c55e55}
+.board>.player.cue-white.next,.board>.player.cue-yellow.next{border-color:#2563eb;box-shadow:0 0 0 1px #438bff}
+.board>.player.cue-white .score,.board>.player.cue-yellow .score{color:#18334e}
+.board>.player .name-and-cue h2{color:inherit}
+.board>.player .cue-badge{background:rgba(255,255,255,.65);color:#18334e;border-color:#64748b}
+.board>.player .numbers small,.board>.player .bankline{color:#34465b}
+.board>.player .numbers b{color:#18334e}
+.board>.player .money.positive{color:#086331}
+.board>.player .money.negative{color:#a12222}
+.board>.player .money.zero{color:#334155}
+.board>.player .turn{background:#445269;color:#fff}
+.board>.player.active .turn{background:#08783d;color:#fff}
+.board>.player.next .turn{background:#175ab8;color:#fff}
 </style></head>
 <body><main>
-<header><h1>🎱 BRISBANE BILLIARDS <small>v107</small></h1><span class="tag">죽빵</span><button id="back" type="button">일반 경기</button></header>
+<header><h1>🎱 BRISBANE BILLIARDS <small>v108</small></h1><span class="tag">죽빵</span><button id="back" type="button">일반 경기</button></header>
 <section id="setup" class="setup">
 <h2>죽빵 경기 설정</h2>
 <div class="setup-grid">
@@ -137,5 +154,5 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!endByClock())keepAwake()}});window.addEventListener('pagehide',()=>persist());
 setInterval(()=>{if(!state||!state.running)return;if(endByClock())return;let r=roundTime();if(r<=60&&!state.notified1){state.notified1=true;tell('라운드 종료 일 분 전입니다.');persist()}else if(r<=300&&!state.notified5){state.notified5=true;tell('라운드 종료 오 분 전입니다.');persist()}clocks()},200);
 if(state){useState(state);if(state.ended&&state.remainingMs===0&&!state.finishedSession){state.betweenHours=true;persist()}if(records.some(r=>r.id===state.id)){state.saved=true;state.ended=true;state.running=false;persist()}showGame();if(state.betweenHours){if(state.saved||saveLocalRound())openOrder('round');else openResults()}else if(!endByClock())keepAwake()}else showSetup();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=107',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=108',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
