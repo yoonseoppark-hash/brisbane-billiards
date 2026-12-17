@@ -6,7 +6,7 @@
 @media (orientation:portrait) and (max-width:750px){.board{grid-template-columns:repeat(2,minmax(0,1fr));flex:0}.player{min-height:180px}.score{font-size:clamp(44px,12vw,85px)}.timers{grid-template-columns:1.5fr 1fr 1fr}.scoring{position:sticky;bottom:0;z-index:2;background:#101010;padding:5px 0}.player h2{font-size:20px}.money{font-size:24px}.setup-grid{grid-template-columns:1fr 1fr}header h1{font-size:16px}.bottom button{flex:1}}
 @media (max-width:360px){.setup-grid{grid-template-columns:1fr}.summary-row{grid-template-columns:1fr 54px 82px}.actions button{font-size:13px}}
 
-/* v113: cue-ball identity, compact controls and native member pickers. */
+/* v114: cue-ball identity, compact controls and native member pickers. */
 .timers{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .player{container-type:inline-size}
 .player .name-and-cue{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0}
@@ -26,7 +26,7 @@
 @media(orientation:landscape) and (min-width:700px){.name-and-cue{gap:2px!important}.cue-badge{padding:2px 5px;font-size:clamp(10px,1.8vh,14px)}.cue-ball{width:clamp(15px,3.1vh,25px);height:clamp(15px,3.1vh,25px)}.actions button{min-height:40px}}
 @media(orientation:portrait) and (max-width:750px){.timers{grid-template-columns:2fr 1fr}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{min-width:0;white-space:normal}}
 
-/* v113: apply the same cue-ball card colors as the standard scoreboard. */
+/* v114: apply the same cue-ball card colors as the standard scoreboard. */
 .board>.player.cue-white{background:#fff;color:#18334e}
 .board>.player.cue-yellow{background:#ffd93d;color:#302810}
 .board>.player.cue-white.active,.board>.player.cue-yellow.active{border-color:#16a34a;box-shadow:0 0 0 2px #22c55e,0 0 12px #22c55e55}
@@ -45,7 +45,7 @@
 .board>.player.tap-ready,.board>.player.tap-ready .score{cursor:pointer;touch-action:manipulation}
 .session-summary .summary-row{grid-template-columns:minmax(0,1fr) minmax(40px,.5fr) minmax(64px,.75fr) minmax(72px,.9fr);gap:5px}.session-summary small{white-space:nowrap}.session-summary .summary-row b{font-size:clamp(13px,2.5vw,16px)}
 
-/* v113: distinct three-rail jackpot and foul controls. */
+/* v114: distinct three-rail jackpot and foul controls. */
 .timers{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr)}
 .clock.pot{background:#44321e;border:1px solid #957039}.clock.pot b{color:#ffd780}
 .scoring{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -56,9 +56,13 @@
 .session-summary .summary-row{grid-template-columns:minmax(0,1fr) minmax(35px,.5fr) minmax(53px,.7fr) minmax(66px,.85fr) minmax(72px,.9fr);gap:4px}
 .session-summary small{white-space:normal}
 @media(orientation:portrait) and (max-width:750px){.timers{grid-template-columns:1.5fr .7fr 1fr}.scoring{grid-template-columns:repeat(2,minmax(0,1fr))}.scoring #next{grid-column:1/-1}.scoring button{font-size:15px;min-height:42px}.clock.pot b{font-size:clamp(20px,5vw,34px)}}
+/* Match standard scoreboard: retain click targets and full result visibility. */
+#board.turn-dimming>.player{opacity:.40}
+#board.turn-dimming>.player.next{opacity:.65}
+#board.turn-dimming>.player.active{opacity:1}
 </style></head>
 <body><main>
-<header><h1>🎱 BRISBANE BILLIARDS <small>v113</small></h1><span class="tag">죽빵</span><button id="back" type="button">일반 경기</button></header>
+<header><h1>🎱 BRISBANE BILLIARDS <small>v114</small></h1><span class="tag">죽빵</span><button id="back" type="button">일반 경기</button></header>
 <section id="setup" class="setup">
 <h2>죽빵 경기 설정</h2>
 <div class="setup-grid">
@@ -149,7 +153,7 @@ function regularStats(rows){let totals=new Map();for(let r of rows){if(recordSta
 function liveStats(){let rows=priorRounds(),saved=records.find(r=>r.id===state.id);if(saved)rows=rows.concat(saved);else rows=rows.concat({...roundRecord(!!state.ended),players:segmentPlayers(!!state.ended)});return regularStats(rows)}
 function statsHtml(rows){let totals=regularStats(rows);return '<h3>죽빵 에버 (결정전 제외)</h3><div class="summary session-summary"><div class="summary-row"><small>선수</small><small>득점</small><small>이닝</small><small>AVG</small><small>HR</small></div>'+[...totals.values()].sort((a,b)=>b.innings&&a.innings?b.score/b.innings-a.score/a.innings:0).map(t=>'<div class="summary-row"><strong>'+esc(t.name)+'</strong><b>'+t.score+'</b><b>'+t.innings+'</b><b>'+avg(t)+'</b><b>'+t.high+'</b></div>').join('')+'</div>'}
 function render(){if(!state)return;const n=state.order.length,p=current(),ended=state.ended||state.saved,totals=state.players.map(sessionPlayer);const stats=liveStats(),idx=state.active,playable=!ended&&(state.running||state.shootout);
-$('meta').textContent=(state.test?'[테스트] · ':'')+state.table+' · '+state.round+'라운드 · '+cash(state.rate).replace('+','')+'/점';$('meta').classList.toggle('test-tag',!!state.test);$('roundState').textContent=state.shootout?'3뱅크 결정전':state.betweenHours?'60분 경과 · 순서 교대':state.finishedSession?'게임 종료':state.saved?'저장 완료':state.ended?'종료':state.running?'진행 중':'일시정지';$('board').style.setProperty('--count',n);
+$('meta').textContent=(state.test?'[테스트] · ':'')+state.table+' · '+state.round+'라운드 · '+cash(state.rate).replace('+','')+'/점';$('meta').classList.toggle('test-tag',!!state.test);$('roundState').textContent=state.shootout?'3뱅크 결정전':state.betweenHours?'60분 경과 · 순서 교대':state.finishedSession?'게임 종료':state.saved?'저장 완료':state.ended?'종료':state.running?'진행 중':'일시정지';$('board').style.setProperty('--count',n);$('board').classList.toggle('turn-dimming',!ended);
 $('board').innerHTML=state.order.map((id,i)=>{let x=totals.find(p=>p.id===id),a=stats.get(id)||{score:0,innings:0,high:0},active=!ended&&i===idx,nextup=!ended&&i===(idx+1)%n,v=sessionNet(id),ball=currentBall((i-idx+n)%n);return '<article data-player="'+i+'" class="player cue-'+ball+' '+(active?'active':nextup?'next':'')+(playable&&!active?' tap-ready':'')+'"'+(playable&&!active?' title="터치하면 다음 차례"':'')+'><div class="turn">'+(state.betweenHours?'교대 대기':ended?'종료':active?'공격 중':nextup?'다음 차례':'대기')+'</div><div class="name-and-cue"><h2>'+esc(x.name)+'</h2><div class="cue-badge"><span class="cue-ball" aria-hidden="true"></span>'+(ball==='white'?'흰 공':'노란 공')+'</div></div><button class="score" aria-label="'+esc(x.name)+' '+x.score+'점'+(playable?(active?(state.shootout?' · 3뱅크 버튼 사용':' · 1점 득점'):' · 다음 차례로 넘기기'):'')+'" data-score="'+i+'" '+(!playable?'disabled':'')+'>'+x.score+'</button><div class="money '+(v>0?'positive':v<0?'negative':'zero')+'">'+cash(v)+'</div><div class="bankline">일반 '+x.normal+' · 뱅크 '+x.banks+'<br>3뱅크 '+x.bank3+' · 파울 '+x.fouls+'</div><div class="numbers"><div><small>AVG</small><b>'+avg({...a,run:!state.shootout&&state.statsKind!=='결정전'&&active?current().run:0},active)+'</b></div><div><small>HR</small><b>'+a.high+'</b></div><div><small>INN</small><b>'+a.innings+'</b></div></div></article>'}).join('');
 $('board').querySelectorAll('[data-score]').forEach(b=>b.onclick=e=>{e.stopPropagation();touchPlayer(+b.dataset.score,true)});$('board').querySelectorAll('[data-player]').forEach(card=>card.onclick=()=>touchPlayer(+card.dataset.player,false));
 $('status').textContent=state.shootout?p.name+' · 3뱅크 성공 시 '+money(state.pot||0)+' 지급 후 종료 · 시간 및 게임비 추가 없음':state.betweenHours?'60분 완료 · 순서 변경 후 같은 게임 계속':ended?'전체 게임 결과를 확인하세요.':p.name+' · 이번 턴 '+p.run+'점 · 누적 득점 차액 · 공금 시간당 $5';
@@ -188,5 +192,5 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!endByClock())keepAwake()}});window.addEventListener('pagehide',()=>persist());
 setInterval(()=>{if(!state||!state.running)return;if(endByClock())return;let r=roundTime();if(r<=60&&!state.notified1){state.notified1=true;tell('라운드 종료 일 분 전입니다.');persist()}else if(r<=300&&!state.notified5){state.notified5=true;tell('라운드 종료 오 분 전입니다.');persist()}clocks()},200);
 if(state){useState(state);if(state.ended&&state.remainingMs===0&&!state.finishedSession){state.betweenHours=true;persist()}if(records.some(r=>r.id===state.id)){state.saved=true;state.ended=true;state.running=false;persist()}showGame();if(state.betweenHours){if(state.saved||saveLocalRound())openOrder('round');else openResults()}else if(!endByClock())keepAwake()}else showSetup();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=113',{updateViaCache:'none'}).catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=114',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
