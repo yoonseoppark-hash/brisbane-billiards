@@ -3,13 +3,14 @@ const SHEET_ID='1vZNRkDMLCf5Mm2zpU0onKu5c_t_LBSPslSemI2CBtd4';
 const TZ='Australia/Brisbane', FIRST=4, LAST=303, FINE_FIRST=17, FINE_LAST=1002, AVG_FIRST=4, AVG_LAST=999;
 // Known preview-only records already present in the staging log; never import them into live sheets.
 const BLOCKED_TEST_IDS=['6bb8b0a2-a56f-4214-9121-a549df73a1aa','bd3e1120-d7d6-4026-a93f-dc82e1a5a414','357cbff3-60fa-4bf1-ad75-201d1d504aeb'];
-function doGet(){return reply({ok:true,message:'Brisbane Billiards Connected',version:8,handicapRead:true,mode:PropertiesService.getScriptProperties().getProperty('LIVE_ENABLED')==='yes'?'live-write':'locked'});}
+function doGet(){return reply({ok:true,message:'Brisbane Billiards Connected',version:8,handicapRead:true,jukbbangSync:true,mode:PropertiesService.getScriptProperties().getProperty('LIVE_ENABLED')==='yes'?'live-write':'locked'});}
 function doPost(e){
  const lock=LockService.getScriptLock();let log=null,logRow=0;
  try{
   if(!e||!e.postData||!e.postData.contents)throw Error('Missing request body');
   const d=JSON.parse(e.postData.contents),token=PropertiesService.getScriptProperties().getProperty('SYNC_TOKEN');
   if(!token||d.token!==token)return reply({ok:false,message:'Invalid token'});
+  if(d.action==='saveJukbbang')return saveJukbbang(d,lock);
   if(d.action==='handicaps')return reply({ok:true,action:'handicaps',version:8,handicaps:readConfirmedHandicaps()});
   if(d.action==='test')return reply({ok:true,message:'Authentication successful',version:8});
   if(BLOCKED_TEST_IDS.includes(d.matchId))return reply({ok:true,blocked:true,matchId:d.matchId,version:8,message:'이전 미리보기 테스트 경기는 실제 시트에 반영하지 않았습니다.'});
@@ -154,3 +155,44 @@ function readConfirmedHandicaps(){
  return result;
 }
 function testHandicapRead(){Logger.log(JSON.stringify(readConfirmedHandicaps()));}
+
+// Death-billiards closed-session sync. Normal match storage is unchanged.
+function validateJukbbang(d){
+  const id=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(v);
+  const number=(v,max,whole)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max&&(!whole||Number.isInteger(v));
+  const dollars=v=>number(v,100000,false)&&Math.abs(v*100-Math.round(v*100))<1e-6;
+  if(d.test!==false||d.finished!==true||d.pot!==0||!id(d.sessionId)||!Array.isArray(d.rows)||d.rows.length<2||d.rows.length>300)throw Error('Invalid or unfinished jukbbang session');
+  let seen=new Set(),groups=new Map(),fees=new Map(),pot=0;
+  const out=d.rows.map(r=>{
+    if(!Array.isArray(r)||r.length!==19)throw Error('Invalid row width');
+    const [key,date,session,record,round,table,minutes,name,normal,banks,rate,fee,fouls,bank3,jackpot,score,innings,high,kind]=r;
+    if(session!==d.sessionId||!id(record)||typeof key!=='string'||!key.startsWith(record+':')||!id(key.slice(record.length+1))||seen.has(key))throw Error('Invalid or duplicate row key');
+    seen.add(key);
+    if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(date)||!Number.isFinite(Date.parse(date)))throw Error('Invalid date');
+    if(!number(round,100,true)||round<1||!['중대 1번','중대 2번','대대'].includes(table)||!number(minutes,60,false)||typeof name!=='string'||!name.trim()||name.length>25||/^[=+@-]|[\r\n\t]/.test(name))throw Error('Invalid player or round');
+    if(!number(normal,10000,true)||!number(banks,10000,true)||!dollars(rate)||rate>100||![0,5].includes(fee)||!number(fouls,10000,true)||!number(bank3,banks,true)||!dollars(jackpot)||!['일반','결정전','이전기록 확인필요'].includes(kind))throw Error('Invalid score, fee or foul');
+    if(kind==='일반'){if(score!==normal+2*banks||!number(innings,10000,true)||!number(high,20000,true))throw Error('Invalid average data');}else if(score!==''||innings!==''||high!=='')throw Error('Non-regular statistics must be blank');
+    const g=groups.get(record)||{signature:JSON.stringify([date,round,table,minutes,rate,kind]),names:new Set()};
+    if(g.signature!==JSON.stringify([date,round,table,minutes,rate,kind])||g.names.has(name.toLowerCase()))throw Error('Inconsistent round');g.names.add(name.toLowerCase());groups.set(record,g);
+    const feeKey=round+':'+key.slice(record.length+1);fees.set(feeKey,(fees.get(feeKey)||0)+fee);pot+=200*fouls-Math.round(jackpot*100);
+    return [key,new Date(date),session,record,round,table,minutes,name,normal,banks,rate,fee,fouls,bank3,jackpot,score,innings,high,kind];
+  });
+  if(pot!==0||[...groups.values()].some(g=>g.names.size<2||g.names.size>6)||[...fees.values()].some(f=>f!==5))throw Error('Session totals do not reconcile');
+  return out;
+}
+function saveJukbbang(d,lock){
+  const rows=validateJukbbang(d);
+  if(PropertiesService.getScriptProperties().getProperty('LIVE_ENABLED')!=='yes')return reply({ok:false,message:'Live saving is locked'});
+  lock.waitLock(20000);
+  const sh=SpreadsheetApp.openById(SHEET_ID).getSheetByName('죽빵기록');
+  if(!sh||sh.getRange('A1').getValue()!=='기록키 (중복 방지)'||sh.getRange('S1').getValue()!=='에버 기록 구분')throw Error('Jukbbang sheet layout changed');
+  const existing=sh.getRange(2,1,999,19).getValues(),keys=new Map(),blanks=[];
+  existing.forEach((r,i)=>{if(r[0]){if(!keys.has(String(r[0])))keys.set(String(r[0]),r);}else if(r.every(v=>v===''))blanks.push(i+2);});
+  const fresh=[];let duplicates=0;
+  rows.forEach(r=>{const old=keys.get(r[0]);if(old){if(String(old[2])!==r[2]||String(old[3])!==r[3]||String(old[7])!==r[7]||[4,6,8,9,10,11,12,13,14].some(i=>Number(old[i])!==r[i]))throw Error('Conflicting existing jukbbang record');duplicates++;}else fresh.push(r);});
+  if(fresh.length>blanks.length)throw Error('Jukbbang record sheet capacity reached');
+  // Each write is idempotent; retries skip matching keys without touching settlement checkboxes.
+  for(let i=0;i<fresh.length;){let j=i+1;while(j<fresh.length&&blanks[j]===blanks[j-1]+1)j++;sh.getRange(blanks[i],1,j-i,19).setValues(fresh.slice(i,j));i=j;}
+  SpreadsheetApp.flush();
+  return reply({ok:true,version:8,jukbbangSync:true,sessionId:d.sessionId,saved:true,inserted:fresh.length,duplicate:duplicates,received:rows.length});
+}
