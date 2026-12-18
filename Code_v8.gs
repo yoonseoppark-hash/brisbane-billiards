@@ -3,14 +3,18 @@ const SHEET_ID='1vZNRkDMLCf5Mm2zpU0onKu5c_t_LBSPslSemI2CBtd4';
 const TZ='Australia/Brisbane', FIRST=4, LAST=303, FINE_FIRST=17, FINE_LAST=1002, AVG_FIRST=4, AVG_LAST=999;
 // Known preview-only records already present in the staging log; never import them into live sheets.
 const BLOCKED_TEST_IDS=['6bb8b0a2-a56f-4214-9121-a549df73a1aa','bd3e1120-d7d6-4026-a93f-dc82e1a5a414','357cbff3-60fa-4bf1-ad75-201d1d504aeb'];
-function doGet(){return reply({ok:true,message:'Brisbane Billiards Connected',version:8,handicapRead:true,jukbbangSync:true,mode:PropertiesService.getScriptProperties().getProperty('LIVE_ENABLED')==='yes'?'live-write':'locked'});}
+function doGet(){return reply({ok:true,message:'Brisbane Billiards Connected',version:8,handicapRead:true,jukbbangSync:true,jukbbangManualOnly:true,mode:PropertiesService.getScriptProperties().getProperty('LIVE_ENABLED')==='yes'?'live-write':'locked'});}
 function doPost(e){
  const lock=LockService.getScriptLock();let log=null,logRow=0;
  try{
   if(!e||!e.postData||!e.postData.contents)throw Error('Missing request body');
   const d=JSON.parse(e.postData.contents),token=PropertiesService.getScriptProperties().getProperty('SYNC_TOKEN');
   if(!token||d.token!==token)return reply({ok:false,message:'Invalid token'});
-  if(d.action==='saveJukbbang')return saveJukbbang(d,lock);
+  if(d.action==='saveJukbbang'){
+   if(d.sessionId==='f684656a-cc55-40f1-93f8-ea240304c8fa')return reply({ok:false,blocked:true,sessionId:d.sessionId,version:8,jukbbangSync:true,message:'삭제된 죽빵 기록입니다.'});
+   if(d.manual!==true)return reply({ok:false,message:'수동 전송만 가능합니다. 앱 v117 이상으로 업데이트하세요.'});
+   return saveJukbbang(d,lock);
+  }
   if(d.action==='handicaps')return reply({ok:true,action:'handicaps',version:8,handicaps:readConfirmedHandicaps()});
   if(d.action==='test')return reply({ok:true,message:'Authentication successful',version:8});
   if(BLOCKED_TEST_IDS.includes(d.matchId))return reply({ok:true,blocked:true,matchId:d.matchId,version:8,message:'이전 미리보기 테스트 경기는 실제 시트에 반영하지 않았습니다.'});
